@@ -1,0 +1,27 @@
+name: k6 performance
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Which test to run
+        type: choice
+        options: [smoke, load, spike]
+        default: load
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run k6 (${{ inputs.test || 'smoke' }})
+        run: |
+          mkdir -p results && chmod 777 results
+          docker run --rm -v "$PWD:/work" -w /work grafana/k6:latest run tests/${{ inputs.test || 'smoke' }}.js
+      - name: Upload summary
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-${{ inputs.test || 'smoke' }}-summary
+          path: results/
